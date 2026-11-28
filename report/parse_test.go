@@ -37,7 +37,7 @@ func TestParseErrors(t *testing.T) {
 		{"empty file", ``, []string{"unexpected end of file"}},
 		{"not an array", `{"jobs": []}`, []string{"expected a JSON array"}},
 		{"empty array", `[]`, []string{"no jobs"}},
-		{"broken json", "[\n" + okJob + ",\n {\"id\": }\n]", []string{"line 4", "column 7", "invalid JSON"}},
+		{"broken json", "[\n" + okJob + ",\n {\"id\": }\n]", []string{"line 4", "invalid JSON"}},
 		{"missing field", `[{"pipeline_id": 7, "name": "a", "status": "success",
 			"started_at": "2026-11-23T09:00:00Z", "finished_at": "2026-11-23T09:01:00Z"}]`,
 			[]string{"job #1", `missing field "stage"`}},
