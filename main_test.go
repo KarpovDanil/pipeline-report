@@ -15,6 +15,8 @@ func TestRun(t *testing.T) {
 		wantStderr string
 	}{
 		{"sample", []string{"testdata/sample.json"}, exitOK, `SPEED UP FIRST: stage "test"`, ""},
+		{"retry section", []string{"testdata/sample.json"}, exitOK, "2 retries followed a script_failure", ""},
+		{"reasons", []string{"testdata/sample.json"}, exitOK, "retried by a.petrova", ""},
 		{"top flag", []string{"-top", "2", "testdata/sample.json"}, exitOK, "SLOWEST JOBS (top 2)", ""},
 		{"invalid data", []string{"testdata/invalid.json"}, exitBadData, "", `line 11, job #2 (id 2): missing field "stage"`},
 		{"missing file", []string{"testdata/nope.json"}, exitBadData, "", "cannot read"},

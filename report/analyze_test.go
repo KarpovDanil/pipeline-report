@@ -91,3 +91,62 @@ func TestSlowestAndBottleneck(t *testing.T) {
 		t.Errorf("total = %v, want 22m", rep.TotalTime)
 	}
 }
+
+func failedWith(j Job, reason string) Job { j.FailureReason = reason; return j }
+
+func TestRetryCostAndReasons(t *testing.T) {
+	rep := Analyze([]Job{
+		// flaky test: 2m failed, then passed
+		failedWith(job(1, "flaky", "test", "failed", 0, 2), "script_failure"),
+		job(1, "flaky", "test", "success", 3, 5),
+		// real bug: 1m failed, retry 1m failed again
+		failedWith(job(1, "broken", "test", "failed", 0, 1), "script_failure"),
+		failedWith(job(1, "broken", "test", "failed", 2, 3), "script_failure"),
+		// agent lost: 1m failed, retry passed
+		failedWith(job(1, "lint", "build", "failed", 0, 1), "runner_system_failure"),
+		job(1, "lint", "build", "success", 1, 2),
+		// failure without a reason and no retry
+		job(1, "other", "test", "failed", 0, 4),
+	}, 5)
+
+	if rep.MachineTime != 12*time.Minute {
+		t.Errorf("machine time = %v, want 12m", rep.MachineTime)
+	}
+	if rep.FlakyCost != 3*time.Minute { // flaky 2m + lint 1m
+		t.Errorf("flaky cost = %v, want 3m", rep.FlakyCost)
+	}
+	if rep.FutileCost != time.Minute { // broken's second attempt
+		t.Errorf("futile cost = %v, want 1m", rep.FutileCost)
+	}
+	if rep.RetriedCodeFailures != 2 {
+		t.Errorf("retried code failures = %d, want 2", rep.RetriedCodeFailures)
+	}
+
+	got := map[string]ReasonStat{}
+	for _, r := range rep.Reasons {
+		got[r.Reason] = r
+	}
+	if r := got["script_failure"]; r.Kind != KindCode || r.Attempts != 3 || r.Retried != 2 || r.PassedNext != 1 {
+		t.Errorf("script_failure = %+v", r)
+	}
+	if r := got["runner_system_failure"]; r.Kind != KindInfra || r.Attempts != 1 || r.PassedNext != 1 {
+		t.Errorf("runner_system_failure = %+v", r)
+	}
+	if r := got[""]; r.Kind != KindUnknown || r.Attempts != 1 || r.Retried != 0 {
+		t.Errorf("missing reason = %+v", r)
+	}
+}
+
+func TestFailureKind(t *testing.T) {
+	for reason, want := range map[string]string{
+		"script_failure":             KindCode,
+		"runner_system_failure":      KindInfra,
+		"stuck_or_timeout_failure":   KindInfra,
+		"missing_dependency_failure": KindOther,
+		"":                           KindUnknown,
+	} {
+		if got := FailureKind(reason); got != want {
+			t.Errorf("FailureKind(%q) = %q, want %q", reason, got, want)
+		}
+	}
+}

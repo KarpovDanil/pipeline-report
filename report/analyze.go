@@ -22,6 +22,8 @@ type PipelineRun struct {
 	End      time.Time
 	Duration time.Duration
 	Stages   []StageRun
+
+	histories []JobHistory
 }
 
 // JobHistory is every attempt of one job (same pipeline, same name), oldest first.
@@ -55,6 +57,47 @@ func (s StageSummary) Average() time.Duration {
 	return s.Total / time.Duration(s.Pipelines)
 }
 
+// Failure kinds, derived from GitLab's failure_reason values.
+const (
+	KindInfra   = "infrastructure"
+	KindCode    = "code or test"
+	KindOther   = "other"
+	KindUnknown = "unknown"
+)
+
+var infraReasons = map[string]bool{
+	"runner_system_failure":    true,
+	"stuck_or_timeout_failure": true,
+	"api_failure":              true,
+	"scheduler_failure":        true,
+	"data_integrity_failure":   true,
+	"runner_unsupported":       true,
+}
+
+// FailureKind classifies a failure_reason. An empty reason is "unknown".
+func FailureKind(reason string) string {
+	switch {
+	case reason == "":
+		return KindUnknown
+	case reason == "script_failure":
+		return KindCode
+	case infraReasons[reason]:
+		return KindInfra
+	default:
+		return KindOther
+	}
+}
+
+// ReasonStat aggregates failed attempts with the same failure_reason.
+type ReasonStat struct {
+	Reason     string // "" when the export has no failure_reason
+	Kind       string
+	Attempts   int           // failed attempts with this reason
+	Time       time.Duration // machine time of those attempts
+	Retried    int           // how many of them were followed by another attempt
+	PassedNext int           // how many of those retries succeeded
+}
+
 // Report holds everything the text output needs.
 type Report struct {
 	Jobs          int
@@ -65,6 +108,15 @@ type Report struct {
 	PassedOnRetry []JobHistory   // an earlier attempt failed, the final one succeeded
 	Stages        []StageSummary // sorted by Total, largest first
 
+	MachineTime time.Duration // sum of all attempts' durations
+	// FlakyCost is the time of failed attempts that were followed by a success.
+	FlakyCost time.Duration
+	// FutileCost is the time of repeat attempts of jobs that still failed:
+	// the retries changed nothing.
+	FutileCost time.Duration
+	Reasons    []ReasonStat // sorted by Time, largest first
+	// RetriedCodeFailures counts retries that followed a script_failure.
+	RetriedCodeFailures int
 }
 
 // Analyze computes the report. top is how many slowest jobs to list.
@@ -88,6 +140,7 @@ func Analyze(jobs []Job, top int) Report {
 		pjobs := byPipeline[id]
 		histories := histories(pjobs)
 		p := buildPipeline(id, pjobs, histories)
+		p.histories = histories
 		rep.Pipelines = append(rep.Pipelines, p)
 		rep.TotalTime += p.Duration
 
@@ -129,7 +182,63 @@ func Analyze(jobs []Job, top int) Report {
 	})
 
 	rep.Slowest = slowest(jobs, top)
+	addRetryCost(&rep)
 	return rep
+}
+
+func addRetryCost(rep *Report) {
+	reasons := map[string]*ReasonStat{}
+	visit := func(h JobHistory) {
+		for i, a := range h.Attempts {
+			rep.MachineTime += a.Duration()
+			if a.Status != "failed" {
+				continue
+			}
+			rs := reasons[a.FailureReason]
+			if rs == nil {
+				rs = &ReasonStat{Reason: a.FailureReason, Kind: FailureKind(a.FailureReason)}
+				reasons[a.FailureReason] = rs
+			}
+			rs.Attempts++
+			rs.Time += a.Duration()
+			if i+1 < len(h.Attempts) {
+				rs.Retried++
+				if h.Attempts[i+1].Status == "success" {
+					rs.PassedNext++
+				}
+				if rs.Kind == KindCode {
+					rep.RetriedCodeFailures++
+				}
+			}
+		}
+		final := h.Final()
+		switch final.Status {
+		case "success":
+			for _, a := range h.Attempts[:len(h.Attempts)-1] {
+				if a.Status == "failed" {
+					rep.FlakyCost += a.Duration()
+				}
+			}
+		case "failed":
+			for _, a := range h.Attempts[1:] {
+				rep.FutileCost += a.Duration()
+			}
+		}
+	}
+	for _, p := range rep.Pipelines {
+		for _, h := range p.histories {
+			visit(h)
+		}
+	}
+	for _, rs := range reasons {
+		rep.Reasons = append(rep.Reasons, *rs)
+	}
+	sort.Slice(rep.Reasons, func(a, b int) bool {
+		if rep.Reasons[a].Time != rep.Reasons[b].Time {
+			return rep.Reasons[a].Time > rep.Reasons[b].Time
+		}
+		return rep.Reasons[a].Reason < rep.Reasons[b].Reason
+	})
 }
 
 // histories groups attempts of the same job and orders them by start time.
