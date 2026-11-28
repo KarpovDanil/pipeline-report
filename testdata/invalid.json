@@ -1,0 +1,28 @@
+[
+  {
+    "id": 1,
+    "pipeline_id": 7,
+    "name": "compile",
+    "stage": "build",
+    "status": "success",
+    "started_at": "2026-11-23T09:00:00Z",
+    "finished_at": "2026-11-23T09:03:00Z"
+  },
+  {
+    "id": 2,
+    "pipeline_id": 7,
+    "name": "unit-tests",
+    "status": "success",
+    "started_at": "2026-11-23T09:03:00Z",
+    "finished_at": "2026-11-23T09:05:00Z"
+  },
+  {
+    "id": 3,
+    "pipeline_id": 7,
+    "name": "deploy",
+    "stage": "deploy",
+    "status": "passed",
+    "started_at": "2026-11-23T09:10:00Z",
+    "finished_at": "2026-11-23T09:06:00Z"
+  }
+]
