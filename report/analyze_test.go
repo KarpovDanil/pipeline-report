@@ -150,3 +150,32 @@ func TestFailureKind(t *testing.T) {
 		}
 	}
 }
+
+func TestOutliers(t *testing.T) {
+	rep := Analyze([]Job{
+		job(1, "compile", "build", "success", 0, 3),
+		job(2, "compile", "build", "success", 10, 13),
+		job(3, "compile", "build", "success", 20, 24),
+		job(4, "compile", "build", "success", 30, 39), // 9m, median 3.5m
+		job(4, "compile", "build", "failed", 40, 60),  // failed runs are ignored
+		job(1, "e2e", "test", "success", 3, 13),       // only 2 runs: no baseline
+		job(2, "e2e", "test", "success", 13, 43),
+	}, 5)
+
+	if len(rep.Outliers) != 1 {
+		t.Fatalf("outliers = %+v, want only compile in pipeline 4", rep.Outliers)
+	}
+	o := rep.Outliers[0]
+	if o.Job.PipelineID != 4 || o.Median != 210*time.Second || o.Samples != 4 {
+		t.Errorf("outlier = %+v, want pipeline 4, median 3m30s, 4 samples", o)
+	}
+}
+
+func TestMedian(t *testing.T) {
+	if m := median([]time.Duration{3, 1, 2}); m != 2 {
+		t.Errorf("odd median = %v, want 2", m)
+	}
+	if m := median([]time.Duration{4, 1, 3, 2}); m != 2 {
+		t.Errorf("even median = %v, want 2 (2.5 truncated)", m)
+	}
+}

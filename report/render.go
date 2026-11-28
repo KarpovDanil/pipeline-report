@@ -32,6 +32,17 @@ func Render(w io.Writer, rep Report) error {
 	}
 	p("\n")
 
+	p("SLOWER THAN USUAL (successful runs at least %.1fx the job's median; jobs with %d+ runs)\n", SlowFactor, MinSamples)
+	if len(rep.Outliers) == 0 {
+		p("none\n")
+	} else {
+		p("DURATION\tMEDIAN\tRATIO\tPIPELINE\tSTAGE\tJOB\n")
+	}
+	for _, o := range rep.Outliers {
+		p("%s\t%s\t%.1fx\t%d\t%s\t%s\n", dur(o.Job.Duration()), dur(o.Median), o.Ratio, o.Job.PipelineID, o.Job.Stage, o.Job.Name)
+	}
+	p("\n")
+
 	p("FAILED JOBS (final attempt failed)\n")
 	if len(rep.Failed) == 0 {
 		p("none\n")

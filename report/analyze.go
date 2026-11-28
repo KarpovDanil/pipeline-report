@@ -98,12 +98,28 @@ type ReasonStat struct {
 	PassedNext int           // how many of those retries succeeded
 }
 
+// Outlier is a successful run that took much longer than usual for that job.
+type Outlier struct {
+	Job     Job
+	Median  time.Duration // median of the job's successful runs across pipelines
+	Ratio   float64       // Job.Duration() / Median
+	Samples int           // number of successful runs the median is based on
+}
+
+const (
+	// SlowFactor: a run is flagged when it takes at least this many times the median.
+	SlowFactor = 1.5
+	// MinSamples: fewer runs than this give no reliable "usual" duration.
+	MinSamples = 3
+)
+
 // Report holds everything the text output needs.
 type Report struct {
 	Jobs          int
 	Pipelines     []PipelineRun
 	TotalTime     time.Duration // sum of pipeline durations
 	Slowest       []Job
+	Outliers      []Outlier      // sorted by Ratio, largest first
 	Failed        []JobHistory   // final attempt failed
 	PassedOnRetry []JobHistory   // an earlier attempt failed, the final one succeeded
 	Stages        []StageSummary // sorted by Total, largest first
@@ -182,6 +198,7 @@ func Analyze(jobs []Job, top int) Report {
 	})
 
 	rep.Slowest = slowest(jobs, top)
+	rep.Outliers = outliers(jobs)
 	addRetryCost(&rep)
 	return rep
 }
@@ -340,4 +357,52 @@ func mostCommon(counts map[string]int) (string, int) {
 		}
 	}
 	return best, n
+}
+
+// outliers compares each successful run with the median of the same job's
+// successful runs. Failed attempts are left out: they stop at a random point.
+// The median is used instead of the mean so one slow run does not hide itself.
+func outliers(jobs []Job) []Outlier {
+	runs := map[string][]Job{}
+	for _, j := range jobs {
+		if j.Status == "success" {
+			runs[j.Name] = append(runs[j.Name], j)
+		}
+	}
+	var out []Outlier
+	for _, rs := range runs {
+		if len(rs) < MinSamples {
+			continue
+		}
+		ds := make([]time.Duration, len(rs))
+		for i, r := range rs {
+			ds[i] = r.Duration()
+		}
+		m := median(ds)
+		if m <= 0 {
+			continue
+		}
+		for _, r := range rs {
+			if ratio := float64(r.Duration()) / float64(m); ratio >= SlowFactor {
+				out = append(out, Outlier{Job: r, Median: m, Ratio: ratio, Samples: len(rs)})
+			}
+		}
+	}
+	sort.Slice(out, func(a, b int) bool {
+		if out[a].Ratio != out[b].Ratio {
+			return out[a].Ratio > out[b].Ratio
+		}
+		return out[a].Job.PipelineID < out[b].Job.PipelineID
+	})
+	return out
+}
+
+func median(ds []time.Duration) time.Duration {
+	s := append([]time.Duration(nil), ds...)
+	sort.Slice(s, func(a, b int) bool { return s[a] < s[b] })
+	n := len(s)
+	if n%2 == 1 {
+		return s[n/2]
+	}
+	return (s[n/2-1] + s[n/2]) / 2
 }
