@@ -1,0 +1,205 @@
+[
+  {
+    "id": 2001,
+    "pipeline_id": 1001,
+    "name": "compile",
+    "stage": "build",
+    "status": "success",
+    "started_at": "2026-11-23T09:00:00Z",
+    "finished_at": "2026-11-23T09:03:00Z"
+  },
+  {
+    "id": 2002,
+    "pipeline_id": 1001,
+    "name": "lint",
+    "stage": "build",
+    "status": "success",
+    "started_at": "2026-11-23T09:00:05Z",
+    "finished_at": "2026-11-23T09:01:30Z"
+  },
+  {
+    "id": 2003,
+    "pipeline_id": 1001,
+    "name": "unit-tests",
+    "stage": "test",
+    "status": "success",
+    "started_at": "2026-11-23T09:03:10Z",
+    "finished_at": "2026-11-23T09:07:10Z"
+  },
+  {
+    "id": 2004,
+    "pipeline_id": 1001,
+    "name": "integration-tests",
+    "stage": "test",
+    "status": "success",
+    "started_at": "2026-11-23T09:03:10Z",
+    "finished_at": "2026-11-23T09:12:40Z"
+  },
+  {
+    "id": 2005,
+    "pipeline_id": 1001,
+    "name": "deploy-staging",
+    "stage": "deploy",
+    "status": "success",
+    "started_at": "2026-11-23T09:12:50Z",
+    "finished_at": "2026-11-23T09:14:20Z"
+  },
+  {
+    "id": 2006,
+    "pipeline_id": 1002,
+    "name": "compile",
+    "stage": "build",
+    "status": "success",
+    "started_at": "2026-11-23T10:00:00Z",
+    "finished_at": "2026-11-23T10:03:20Z"
+  },
+  {
+    "id": 2007,
+    "pipeline_id": 1002,
+    "name": "lint",
+    "stage": "build",
+    "status": "success",
+    "started_at": "2026-11-23T10:00:04Z",
+    "finished_at": "2026-11-23T10:01:40Z"
+  },
+  {
+    "id": 2008,
+    "pipeline_id": 1002,
+    "name": "unit-tests",
+    "stage": "test",
+    "status": "success",
+    "started_at": "2026-11-23T10:03:30Z",
+    "finished_at": "2026-11-23T10:07:50Z"
+  },
+  {
+    "id": 2009,
+    "pipeline_id": 1002,
+    "name": "integration-tests",
+    "stage": "test",
+    "status": "failed",
+    "started_at": "2026-11-23T10:03:30Z",
+    "finished_at": "2026-11-23T10:09:00Z",
+    "failure_reason": "script_failure"
+  },
+  {
+    "id": 2010,
+    "pipeline_id": 1002,
+    "name": "integration-tests",
+    "stage": "test",
+    "status": "success",
+    "started_at": "2026-11-23T10:09:10Z",
+    "finished_at": "2026-11-23T10:18:30Z",
+    "user": "a.petrova"
+  },
+  {
+    "id": 2011,
+    "pipeline_id": 1002,
+    "name": "deploy-staging",
+    "stage": "deploy",
+    "status": "success",
+    "started_at": "2026-11-23T10:18:40Z",
+    "finished_at": "2026-11-23T10:20:00Z"
+  },
+  {
+    "id": 2012,
+    "pipeline_id": 1003,
+    "name": "compile",
+    "stage": "build",
+    "status": "success",
+    "started_at": "2026-11-23T11:00:00Z",
+    "finished_at": "2026-11-23T11:02:50Z"
+  },
+  {
+    "id": 2013,
+    "pipeline_id": 1003,
+    "name": "lint",
+    "stage": "build",
+    "status": "failed",
+    "started_at": "2026-11-23T11:00:03Z",
+    "finished_at": "2026-11-23T11:00:20Z",
+    "failure_reason": "runner_system_failure"
+  },
+  {
+    "id": 2014,
+    "pipeline_id": 1003,
+    "name": "lint",
+    "stage": "build",
+    "status": "success",
+    "started_at": "2026-11-23T11:00:30Z",
+    "finished_at": "2026-11-23T11:01:47Z"
+  },
+  {
+    "id": 2015,
+    "pipeline_id": 1003,
+    "name": "unit-tests",
+    "stage": "test",
+    "status": "failed",
+    "started_at": "2026-11-23T11:03:00Z",
+    "finished_at": "2026-11-23T11:05:30Z",
+    "failure_reason": "script_failure"
+  },
+  {
+    "id": 2016,
+    "pipeline_id": 1003,
+    "name": "integration-tests",
+    "stage": "test",
+    "status": "success",
+    "started_at": "2026-11-23T11:03:00Z",
+    "finished_at": "2026-11-23T11:12:10Z"
+  },
+  {
+    "id": 2017,
+    "pipeline_id": 1003,
+    "name": "unit-tests",
+    "stage": "test",
+    "status": "failed",
+    "started_at": "2026-11-23T11:05:40Z",
+    "finished_at": "2026-11-23T11:08:00Z",
+    "failure_reason": "script_failure"
+  },
+  {
+    "id": 2018,
+    "pipeline_id": 1004,
+    "name": "compile",
+    "stage": "build",
+    "status": "success",
+    "started_at": "2026-11-23T12:00:00Z",
+    "finished_at": "2026-11-23T12:07:10Z"
+  },
+  {
+    "id": 2019,
+    "pipeline_id": 1004,
+    "name": "lint",
+    "stage": "build",
+    "status": "success",
+    "started_at": "2026-11-23T12:00:04Z",
+    "finished_at": "2026-11-23T12:01:25Z"
+  },
+  {
+    "id": 2020,
+    "pipeline_id": 1004,
+    "name": "unit-tests",
+    "stage": "test",
+    "status": "success",
+    "started_at": "2026-11-23T12:07:20Z",
+    "finished_at": "2026-11-23T12:11:30Z"
+  },
+  {
+    "id": 2021,
+    "pipeline_id": 1004,
+    "name": "integration-tests",
+    "stage": "test",
+    "status": "success",
+    "started_at": "2026-11-23T12:07:20Z",
+    "finished_at": "2026-11-23T12:16:40Z"
+  },
+  {
+    "id": 2022,
+    "pipeline_id": 1004,
+    "name": "deploy-staging",
+    "stage": "deploy",
+    "status": "success",
+    "started_at": "2026-11-23T12:16:50Z",
+    "finished_at": "2026-11-23T12:18:10Z"
+  }
+]
